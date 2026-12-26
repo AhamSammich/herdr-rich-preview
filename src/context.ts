@@ -22,6 +22,13 @@ export interface PluginConfig {
   bind: string
   /** Extra URL host to advertise when bind is 0.0.0.0 (e.g. a tailscale IP/name). */
   advertiseHost?: string
+  /** How the preview pane opens (herdr plugin pane open --placement). */
+  pane?: {
+    /** "split" (default), "overlay", "tab" or "zoomed". */
+    placement?: string
+    /** Split direction when placement is "split": "right" (default) or "down". */
+    direction?: string
+  }
 }
 
 const DEFAULT_CONFIG: PluginConfig = { port: 7719, bind: "127.0.0.1" }

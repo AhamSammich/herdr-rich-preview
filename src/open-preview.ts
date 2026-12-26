@@ -98,16 +98,11 @@ export async function openPreview(extraQuery = ""): Promise<void> {
     Bun.spawnSync([herdrBin, "notification", "show", "rich-preview ready", "--body", url, "--sound", "none"])
     // Open the in-terminal pane as the durable surface: it stays until 'q'
     // and shows the browser URL, which Herdr renders clickable in remote view.
-    Bun.spawnSync([
-      herdrBin,
-      "plugin",
-      "pane",
-      "open",
-      "--plugin",
-      "herdr-rich-preview",
-      "--entrypoint",
-      "preview-pane",
-    ])
+    const paneArgs = [herdrBin, "plugin", "pane", "open", "--plugin", "herdr-rich-preview", "--entrypoint", "preview-pane"]
+    const placement = config.pane?.placement ?? "split"
+    paneArgs.push("--placement", placement)
+    if (placement === "split" && config.pane?.direction) paneArgs.push("--direction", config.pane.direction)
+    Bun.spawnSync(paneArgs)
   }
   console.log("rich-preview (remote session)\n")
   if (config.bind !== "127.0.0.1" && config.advertiseHost) {
