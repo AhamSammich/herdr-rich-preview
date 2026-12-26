@@ -24,10 +24,14 @@ export interface PluginConfig {
   advertiseHost?: string
   /** How the preview pane opens (herdr plugin pane open --placement). */
   pane?: {
-    /** "split" (default), "overlay", "tab" or "zoomed". */
+    /** "split" (default), "popup" (floating, layout-neutral), "overlay", "tab" or "zoomed". */
     placement?: string
     /** Split direction when placement is "split": "right" (default) or "down". */
     direction?: string
+    /** Popup width in terminal cells or percent (e.g. 80, "80%") when placement is "popup". */
+    width?: string | number
+    /** Popup height in terminal cells or percent when placement is "popup". */
+    height?: string | number
   }
 }
 

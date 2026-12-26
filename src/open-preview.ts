@@ -102,6 +102,10 @@ export async function openPreview(extraQuery = ""): Promise<void> {
     const placement = config.pane?.placement ?? "split"
     paneArgs.push("--placement", placement)
     if (placement === "split" && config.pane?.direction) paneArgs.push("--direction", config.pane.direction)
+    if (placement === "popup") {
+      if (config.pane?.width) paneArgs.push("--width", String(config.pane.width))
+      if (config.pane?.height) paneArgs.push("--height", String(config.pane.height))
+    }
     Bun.spawnSync(paneArgs)
   }
   console.log("rich-preview (remote session)\n")
