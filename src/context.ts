@@ -24,7 +24,7 @@ export interface PluginConfig {
   advertiseHost?: string
   /** How the preview pane opens (herdr plugin pane open --placement). */
   pane?: {
-    /** "split" (default), "popup" (floating, layout-neutral), "overlay", "tab" or "zoomed". */
+    /** "zoomed" (default — real pane, fills the tab, restores on close), "split", "popup", "overlay", or "tab". */
     placement?: string
     /** Split direction when placement is "split": "right" (default) or "down". */
     direction?: string

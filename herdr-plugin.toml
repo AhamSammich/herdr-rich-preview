@@ -25,7 +25,7 @@ command = ["bun", "src/open-preview.ts", "--stop"]
 [[panes]]
 id = "preview-pane"
 title = "Rich preview (terminal)"
-placement = "split"
+placement = "zoomed"
 command = ["bun", "src/pane.ts"]
 
 [[link_handlers]]

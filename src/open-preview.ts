@@ -99,7 +99,7 @@ export async function openPreview(extraQuery = ""): Promise<void> {
     // Open the in-terminal pane as the durable surface: it stays until 'q'
     // and shows the browser URL, which Herdr renders clickable in remote view.
     const paneArgs = [herdrBin, "plugin", "pane", "open", "--plugin", "herdr-rich-preview", "--entrypoint", "preview-pane"]
-    const placement = config.pane?.placement ?? "split"
+    const placement = config.pane?.placement ?? "zoomed"
     paneArgs.push("--placement", placement)
     if (placement === "split" && config.pane?.direction) paneArgs.push("--direction", config.pane.direction)
     if (placement === "popup") {
