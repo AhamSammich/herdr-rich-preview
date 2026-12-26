@@ -86,6 +86,29 @@ export async function openPreview(extraQuery = ""): Promise<void> {
   }
 
   // SSH session: the browser is on the other side of the connection.
+  // Keybinding invocations run detached, so stdout (and the OSC 8/52
+  // sequences) never reaches a terminal — surface the URL as a Herdr
+  // notification, which the client displays even in remote machine view.
+  const herdrBin = process.env.HERDR_BIN_PATH
+  if (herdrBin) {
+    const url =
+      config.bind !== "127.0.0.1" && config.advertiseHost
+        ? `http://${config.advertiseHost}:${config.port}/?${query}`
+        : localUrl
+    Bun.spawnSync([herdrBin, "notification", "show", "rich-preview ready", "--body", url, "--sound", "none"])
+    // Open the in-terminal pane as the durable surface: it stays until 'q'
+    // and shows the browser URL, which Herdr renders clickable in remote view.
+    Bun.spawnSync([
+      herdrBin,
+      "plugin",
+      "pane",
+      "open",
+      "--plugin",
+      "herdr-rich-preview",
+      "--entrypoint",
+      "preview-pane",
+    ])
+  }
   console.log("rich-preview (remote session)\n")
   if (config.bind !== "127.0.0.1" && config.advertiseHost) {
     const lanUrl = `http://${config.advertiseHost}:${config.port}/?${query}`
