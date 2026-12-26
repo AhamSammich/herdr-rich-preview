@@ -1,8 +1,13 @@
 // Touched-files discovery, shared by the HTTP server and the pane TUI.
 
 export function git(root: string, args: string[]): { ok: boolean; out: string } {
-  const proc = Bun.spawnSync(["git", "-C", root, ...args])
-  return { ok: proc.exitCode === 0, out: proc.stdout.toString() }
+  try {
+    const proc = Bun.spawnSync(["git", "-C", root, ...args])
+    return { ok: proc.exitCode === 0, out: proc.stdout.toString() }
+  } catch {
+    // git not installed on this host
+    return { ok: false, out: "" }
+  }
 }
 
 /** Modified + untracked + staged files, plus files changed vs the branch merge-base. */

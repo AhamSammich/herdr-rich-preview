@@ -81,8 +81,12 @@ export function resolveRoot(ctx: HerdrContext): string {
     ctx.pane?.cwd ??
     ctx.workspace?.path ??
     process.cwd()
-  const git = Bun.spawnSync(["git", "-C", candidate, "rev-parse", "--show-toplevel"])
-  if (git.exitCode === 0) return git.stdout.toString().trim()
+  try {
+    const git = Bun.spawnSync(["git", "-C", candidate, "rev-parse", "--show-toplevel"])
+    if (git.exitCode === 0) return git.stdout.toString().trim()
+  } catch {
+    // git not installed on this host — fall back to the candidate path
+  }
   return candidate
 }
 
