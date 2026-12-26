@@ -39,7 +39,7 @@ async function ensureServer(): Promise<void> {
   const serverScript = join(import.meta.dir, "server.ts")
   const logPath = join(stateDir(), "server.log")
   const logFile = Bun.file(logPath)
-  const proc = Bun.spawn(["bun", serverScript], {
+  const proc = Bun.spawn([process.execPath, serverScript], {
     stdio: ["ignore", logFile, logFile],
     env: { ...process.env },
   })
