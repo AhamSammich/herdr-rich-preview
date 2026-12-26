@@ -38,7 +38,7 @@ For quick glances without leaving the terminal — or from SSH clients with no e
 herdr plugin pane open --plugin herdr-rich-preview --entrypoint preview-pane
 ```
 
-It lists the session's touched files (`j`/`k`, `enter`, `r` refresh, `q` quit) and renders each in-terminal, best-effort:
+It lists the session's touched files and renders each in-terminal, best-effort. In the list: `j`/`k` move, `enter` opens the file, `y` copies the browser URL, `r` refreshes, `q` quits. In a file: `j`/`k` scroll, `d`/`u` move half a page, `g`/`G` jump to the ends, `n`/`p` change file, `y` copies that file's URL, `esc` or `q` returns to the list. `refreshed` and `url copied to clipboard` print on their own line.
 
 | Format | Renderer | Install |
 |---|---|---|
@@ -52,15 +52,41 @@ Missing tools degrade to plain source with an install hint. Every view shows the
 
 ## SSH / `herdr --remote`
 
-The plugin (and its server) run on the **remote** host; your browser is local. `open-preview` detects the SSH session and:
+The plugin (and its server) run on the **remote** host; your browser is local. `open-preview` detects the SSH session, shows a notification with the URL, and opens the preview pane. The URL in that pane is clickable. Press `y` there to copy it to the client clipboard (herdr forwards the pane's OSC 52 write only while that machine is the active surface).
 
-1. Prints a one-shot tunnel command — `ssh -N -f -L 7777:127.0.0.1:7777 you@host` — and suggests a permanent `LocalForward 7777 127.0.0.1:7777` line for that host's `ssh_config` entry (the port is fixed by design so the forward keeps working).
-2. Prints the preview URL as a clickable OSC 8 hyperlink and copies it to your **local** clipboard via OSC 52 (bridged by herdr's thin client).
+With the default bind (`127.0.0.1`), reach the server through a tunnel. The port is `7719` unless `config.json` changes it:
 
-Alternatively, for tailnet/LAN access without a tunnel, set in the plugin config dir (`herdr plugin config-dir herdr-rich-preview`) a `config.json`:
+```bash
+ssh -N -f -L 7719:127.0.0.1:7719 you@host
+```
+
+For tailnet or LAN access without a tunnel, set `bind` and `advertiseHost` in the plugin config dir (`herdr plugin config-dir herdr-rich-preview`):
 
 ```json
-{ "bind": "0.0.0.0", "advertiseHost": "my-machine.tailnet.ts.net" }
+{
+  "port": 7719,
+  "bind": "0.0.0.0",
+  "advertiseHost": "my-machine.tailnet.ts.net",
+  "pane": {
+    "placement": "zoomed"
+  }
+}
+```
+
+`pane` controls the pane `open-preview` opens over SSH. Omit it and the placement is `zoomed`: a real pane that fills the tab and restores the previous layout when it closes.
+
+| Key | Values | Applies when |
+|---|---|---|
+| `placement` | `zoomed` (default), `split`, `popup`, `overlay`, `tab` | always |
+| `direction` | `right` (default), `down` | `placement` is `split` |
+| `width`, `height` | cells (`80`) or a percent (`"80%"`) | `placement` is `popup` |
+
+```json
+{ "pane": { "placement": "split", "direction": "down" } }
+```
+
+```json
+{ "pane": { "placement": "popup", "width": "80%", "height": 30 } }
 ```
 
 Every URL carries a per-install random token; the server is read-only and only serves worktrees you explicitly opened.
