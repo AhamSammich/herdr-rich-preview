@@ -121,35 +121,77 @@ const dim = (s: string) => `${ESC}[2m${s}${ESC}[0m`
 const bold = (s: string) => `${ESC}[1m${s}${ESC}[0m`
 const invert = (s: string) => `${ESC}[7m${s}${ESC}[0m`
 
-function drawList(files: { path: string; status: string }[], selected: number) {
+// OSC 52: terminal clipboard escape. Works through SSH and herdr's remote
+// machine view — the URL lands on the *client* machine's clipboard, which a
+// popup pane can't reach with mouse selection.
+function copyToClipboard(text: string) {
+  process.stdout.write(`${ESC}]52;c;${Buffer.from(text).toString("base64")}\x07`)
+}
+
+// Rendered-preview cache: renderFile shells out to glow/chafa, so a file is
+// rendered once and scrolled by slicing lines.
+let renderCacheKey = ""
+let renderCacheLines: string[] = []
+function fileLines(path: string): string[] {
+  if (renderCacheKey !== path) {
+    renderCacheLines = renderFile(path).split("\n")
+    renderCacheKey = path
+  }
+  return renderCacheLines
+}
+const fileViewHeight = () => Math.max(rows() - 7, 1)
+
+function drawList(files: { path: string; status: string }[], selected: number, note = "") {
   clear()
   console.log(bold(` Rich Preview — ${root.split("/").pop()}`))
   console.log(dim(` browser: ${browserHint()}`))
   console.log()
   if (!files.length) console.log(dim("  no files touched in this session yet"))
-  const visible = files.slice(0, rows() - 7)
+  const visible = files.slice(0, rows() - 8)
   visible.forEach((f, i) => {
     const line = ` ${f.status[0]} ${f.path}`
     console.log(i === selected ? invert(line) : line)
   })
+  if (note) {
+    console.log()
+    console.log(dim(` ${note}`))
+  }
   console.log()
-  console.log(dim(" j/k move · enter preview · r refresh · q quit"))
+  console.log(dim(" j/k move · enter preview · y copy url · r refresh · q quit"))
 }
 
-function drawFile(files: { path: string; status: string }[], index: number) {
+function drawFile(files: { path: string; status: string }[], index: number, scroll = 0, note = "") {
   clear()
   const f = files[index]
   console.log(bold(` ${f.path}`) + dim(`  (${index + 1}/${files.length})`))
   console.log(dim(` browser: ${browserHint(f.path)}`))
+  if (note) {
+    console.log()
+    console.log(dim(` ${note}`))
+  }
   console.log()
-  console.log(renderFile(f.path))
-  console.log(dim(" j/k next/prev file · esc/q back to list"))
+  const lines = fileLines(f.path)
+  const view = fileViewHeight()
+  const max = Math.max(lines.length - view, 0)
+  const top = Math.min(Math.max(scroll, 0), max)
+  for (const line of lines.slice(top, top + view)) console.log(line)
+  console.log()
+  console.log(dim(" j/k scroll · d/u half · g/G ends · n/p file · y copy url · esc/q back"))
+  return top
 }
 
 async function tui() {
   let files = touchedFiles(root)
   let selected = 0
   let mode: "list" | "file" = "list"
+  let scroll = 0
+  let note = ""
+
+  const maxScroll = () => {
+    if (!files.length) return 0
+    return Math.max(fileLines(files[selected].path).length - fileViewHeight(), 0)
+  }
+  const halfPage = () => Math.max(Math.floor(fileViewHeight() / 2), 1)
 
   process.stdin.setRawMode?.(true)
   process.stdin.resume()
@@ -159,16 +201,28 @@ async function tui() {
     const key = chunk.toString()
     if (mode === "list") {
       if (key === "q" || key === "\x03") break
-      if (key === "r") files = touchedFiles(root)
+      if (key === "r") { files = touchedFiles(root); note = "refreshed" }
+      if (key === "y") { copyToClipboard(browserHint()); note = "url copied to clipboard" }
       if ((key === "j" || key === `${ESC}[B`) && selected < files.length - 1) selected++
       if ((key === "k" || key === `${ESC}[A`) && selected > 0) selected--
-      if (key === "\r" && files.length) { mode = "file"; drawFile(files, selected); continue }
-      drawList(files, selected)
+      if (key === "\r" && files.length) { mode = "file"; scroll = 0; note = "" }
+      drawList(files, selected, note)
+      note = ""
     } else {
-      if (key === "q" || key === ESC || key === "\x03") { mode = "list"; drawList(files, selected); continue }
-      if (key === "j" && selected < files.length - 1) selected++
-      if (key === "k" && selected > 0) selected--
-      drawFile(files, selected)
+      if (key === "q" || key === ESC || key === "\x03") { mode = "list"; scroll = 0 }
+      else if (key === "n" && selected < files.length - 1) { selected++; scroll = 0 }
+      else if (key === "p" && selected > 0) { selected--; scroll = 0 }
+      else if (key === "j" || key === `${ESC}[B`) scroll = Math.min(scroll + 1, maxScroll())
+      else if (key === "k" || key === `${ESC}[A`) scroll = Math.max(scroll - 1, 0)
+      else if (key === "d" || key === "\x04") scroll = Math.min(scroll + halfPage(), maxScroll())
+      else if (key === "u" || key === "\x15") scroll = Math.max(scroll - halfPage(), 0)
+      else if (key === "g") scroll = 0
+      else if (key === "G") scroll = maxScroll()
+      else if (key === "r") { renderCacheKey = ""; files = touchedFiles(root); scroll = 0 }
+      else if (key === "y") { copyToClipboard(browserHint(files[selected]?.path)); note = "url copied to clipboard" }
+      if (mode === "file") drawFile(files, selected, scroll, note)
+      else drawList(files, selected, note)
+      note = ""
     }
   }
   clear()
