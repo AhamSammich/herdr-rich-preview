@@ -61,7 +61,8 @@ function plain(content: string, note?: string): string {
 
 function browserHint(file?: string): string {
   const query = `t=${token}&root=${encodeURIComponent(root)}${file ? `&file=${encodeURIComponent(file)}` : ""}`
-  return `http://127.0.0.1:${config.port}/?${query}`
+  const host = config.bind !== "127.0.0.1" && config.advertiseHost ? config.advertiseHost : "127.0.0.1"
+  return `http://${host}:${config.port}/?${query}`
 }
 
 export function renderFile(relPath: string): string {
